@@ -1,0 +1,3 @@
+DRISHTI usually contains fundus images and annotation files (masks, boundaries) inside subfolders. The code below will look for image files (.jpg, .png, .tif) recursively under dataset/drishtiGS/ and expects a CSV labels.csv mapping image filenames to labels (0 = healthy, 1 = glaucoma). If DRISHTI doesn't provide glaucoma labels, you'll need to create labels.csv appropriately.
+
+If images are in multiple nested subfolders (e.g., patient-wise), the data loader will walk directories using os.walk.

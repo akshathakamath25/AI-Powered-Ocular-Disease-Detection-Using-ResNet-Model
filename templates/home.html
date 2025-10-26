@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Home - AI Eye Screen{% endblock %}
+
+{% block content %}
+    <header class="home-header">
+        <h1>Welcome to the AI Ophthalmic Screening Platform</h1>
+        <p class="tagline">Harnessing Deep Learning for early detection of major retinal diseases.</p>
+    </header>
+
+    <div class="home-grid">
+        <div class="home-card">
+            <h2>The Prediction Tool</h2>
+            <p>Upload a retinal fundus image and receive immediate, multi-label screening results for three critical eye conditions. Our tool provides a confidence score and highlights areas of uncertainty using Monte Carlo Dropout.</p>
+            <a href="{{ url_for('predict_tool_page') }}" class="button primary-btn">Go to Prediction</a>
+        </div>
+        
+        <div class="home-card info-summary">
+            <h2>Conditions We Screen</h2>
+            <ul>
+                <li>👁️ **Glaucoma:** The "silent thief of sight," often damaging the optic nerve due to high intraocular pressure.</li>
+                <li>🩸 **Diabetic Retinopathy (DR):** Damage to the blood vessels of the light-sensitive tissue at the back of the eye, caused by diabetes.</li>
+                <li>🟡 **Age-related Macular Degeneration (AMD):** Deterioration of the macula, leading to blurred or reduced central vision.</li>
+            </ul>
+        </div>
+    </div>
+
+    <section class="disclaimer-section">
+        <h2>⚠️ Important Disclaimer</h2>
+        <p>This AI screening platform is intended for **preliminary assessment only** and **must not** replace a consultation with a qualified healthcare professional. Always seek a doctor's advice for diagnosis and treatment.</p>
+    </section>
+{% endblock %}

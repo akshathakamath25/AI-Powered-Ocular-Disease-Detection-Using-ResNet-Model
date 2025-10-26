@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Ophthalmic Screening</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AI-Powered Ophthalmic Screening Platform</h1>
+            <p>Upload a retinal image to check for common eye diseases (Glaucoma, DR, AMD).</p>
+        </header>
+
+        <div class="main-grid">
+
+            <div class="panel upload-panel">
+                <section class="upload-section">
+                    <h2>Upload Retinal Image</h2>
+                    <form action="{{ url_for('predict') }}" method="post" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label for="model_select">Select Model:</label>
+                            <select id="model_select" name="model_select" class="model-select">
+                                <option value="resnet" {% if model_type == 'resnet' %}selected{% endif %}>ResNet (Deep Learning)</option>
+                                <option value="cnn" {% if model_type == 'cnn' %}selected{% endif %}>Simple CNN</option>
+                            </select>
+                        </div>
+                        <input type="file" name="file" accept="image/*" required>
+                        <button type="submit" class="button primary-btn">Analyze Image</button>
+                    </form>
+
+                    {% if error_message %}
+                        <p class="message error">{{ error_message }}</p>
+                    {% endif %}
+                    {% if warning %}
+                        <p class="message warning">{{ warning }}</p>
+                    {% endif %}
+                </section>
+
+                <hr>
+
+                <section class="webcam-section">
+                    <h2>Drowsiness Check (Simulated)</h2>
+                    <div class="webcam-container">
+                        <video id="webcam-feed" autoplay playsinline></video>
+                        <canvas id="webcam-canvas" style="display:none;"></canvas>
+                        <div id="drowsiness-status" class="status-box">Status: Connecting...</div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="panel results-panel">
+                
+                <section class="image-display-section">
+                    <h2>Images</h2>
+                    <div class="image-container">
+                        {% if image_url %}
+                            <div class="image-card">
+                                <h3>Uploaded Image</h3>
+                                <img src="{{ image_url }}" alt="Uploaded Retinal Image" class="uploaded-img">
+                            </div>
+                        {% endif %}
+
+                        {% if cam_url %}
+                            <div class="image-card">
+                                <h3>AI Focus (Grad-CAM)</h3>
+                                <img src="{{ cam_url }}" alt="Grad-CAM Heatmap" class="cam-img">
+                                <p class="caption">Heatmap highlights areas the AI focused on for prediction.</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <hr>
+
+                {% if disease_results %}
+                <section class="prediction-section">
+                    <h2>AI Diagnosis & Risk Assessment</h2>
+                    
+                    <div class="alert-box {% if referral_status %} alert-danger {% endif %}">
+                        {% if referral_status %}
+                            <p>🚨 **Referral Status:** {{ referral_status }}</p>
+                            <p>Uncertainty Score (Entropy): **{{ uncertainty }}** (Threshold: {{ REFERRAL_THRESHOLD }})</p>
+                        {% else %}
+                            <p>✅ **Referral Status:** Low Uncertainty - Initial AI screening complete.</p>
+                            <p>Uncertainty Score (Entropy): **{{ uncertainty }}**</p>
+                        {% endif %}
+                    </div>
+
+                    <h3>Individual Disease Results</h3>
+                    <table class="disease-table">
+                        <thead>
+                            <tr>
+                                <th>Disease</th>
+                                <th>Status</th>
+                                <th>Confidence</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for disease, result in disease_results.items() %}
+                            <tr class="{% if result.status == 'Detected' %} detected-row {% endif %}">
+                                <td>{{ disease }}</td>
+                                <td class="status-{{ result.status | lower | replace(' ', '-') }}">{{ result.status }}</td>
+                                <td>{{ result.confidence }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <h3>Comorbidity Risk Profile</h3>
+                    <p class="comorbidity-text">
+                        **{{ comorbidity_profile }}**
+                    </p>
+
+                </section>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('webcam-feed');
+        const canvas = document.getElementById('webcam-canvas');
+        const statusBox = document.getElementById('drowsiness-status');
+
+        // Get access to the camera
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            navigator.mediaDevices.getUserMedia({ video: true })
+                .then(function (stream) {
+                    video.srcObject = stream;
+                    video.play();
+                    statusBox.textContent = 'Status: Alert';
+                    statusBox.style.backgroundColor = 'green';
+                    setInterval(checkDrowsiness, 2000); // Check every 2 seconds
+                })
+                .catch(function (error) {
+                    console.error("Webcam access denied or failed:", error);
+                    statusBox.textContent = 'Status: Webcam Failed';
+                    statusBox.style.backgroundColor = 'gray';
+                });
+        }
+
+        // Function to capture frame and send for check
+        function checkDrowsiness() {
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                const context = canvas.getContext('2d');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                // Get the image data as a base64 string
+                const dataURL = canvas.toDataURL('image/jpeg', 0.8);
+                
+                fetch('/drowsiness_check', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ image: dataURL })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    statusBox.textContent = `Status: ${data.status}`;
+                    statusBox.style.backgroundColor = data.color;
+                })
+                .catch(error => {
+                    console.error('Drowsiness check API error:', error);
+                    statusBox.textContent = 'Status: API Error';
+                    statusBox.style.backgroundColor = 'gray';
+                });
+            }
+        }
+    </script>
+</body>
+</html>

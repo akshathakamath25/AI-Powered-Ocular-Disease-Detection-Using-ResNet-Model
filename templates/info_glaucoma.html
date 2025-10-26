@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Glaucoma Information{% endblock %}
+
+{% block content %}
+    <header class="info-header">
+        <h1>Glaucoma: The Silent Thief of Sight</h1>
+    </header>
+
+    <div class="info-content">
+        <h2>What is Glaucoma?</h2>
+        <p>Glaucoma is a group of eye conditions that damage the optic nerve, which is vital for good vision. This damage is often caused by an abnormally high pressure in your eye (intraocular pressure).</p>
+
+        <h2>Symptoms & Progression</h2>
+        <ul>
+            <li>**Early Stages:** Often has no symptoms, which is why regular eye exams are crucial.</li>
+            <li>**Later Stages:** Gradual loss of peripheral (side) vision.</li>
+            <li>**Advanced Stages:** Tunnel vision, and eventual blindness if left untreated.</li>
+        </ul>
+
+        <h2>AI Detection Focus</h2>
+        <p>In retinal images, AI models typically look for signs of **optic nerve damage**, specifically the **cup-to-disc ratio** (CDR). A larger or widening CDR often indicates thinning of the optic nerve rim, a primary sign of glaucoma.</p>
+    </div>
+{% endblock %}

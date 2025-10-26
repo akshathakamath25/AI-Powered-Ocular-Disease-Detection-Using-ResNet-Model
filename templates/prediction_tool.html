@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Prediction Tool{% endblock %}
+
+{% block content %}
+    <header>
+        <h1>AI-Powered Ophthalmic Screening Platform</h1>
+        <p>Upload a retinal image to check for common eye diseases (Glaucoma, DR, AMD).</p>
+    </header>
+
+    <div class="main-grid">
+
+        <div class="panel upload-panel">
+            <section class="upload-section">
+                <h2>Upload Retinal Image</h2>
+                <form action="{{ url_for('predict') }}" method="post" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label for="model_select">Select Model:</label>
+                        <select id="model_select" name="model_select" class="model-select">
+                            <option value="resnet" {% if model_type == 'resnet' %}selected{% endif %}>ResNet (Deep Learning)</option>
+                            <option value="cnn" {% if model_type == 'cnn' %}selected{% endif %}>Simple CNN</option>
+                        </select>
+                    </div>
+                    <input type="file" name="file" accept="image/*" required>
+                    <button type="submit" class="button primary-btn">Analyze Image</button>
+                </form>
+
+                {% if error_message %}
+                    <p class="message error">{{ error_message }}</p>
+                {% endif %}
+                {% if warning %}
+                    <p class="message warning">{{ warning }}</p>
+                {% endif %}
+            </section>
+        </div>
+        
+        <div class="panel results-panel">
+            
+            <section class="image-display-section">
+                <h2>Images</h2>
+                <div class="image-container">
+                    {% if image_url %}
+                        <div class="image-card">
+                            <h3>Uploaded Image</h3>
+                            <img src="{{ image_url }}" alt="Uploaded Retinal Image" class="uploaded-img">
+                        </div>
+                    {% endif %}
+
+                    {% if cam_url %}
+                        <div class="image-card">
+                            <h3>AI Focus (Grad-CAM)</h3>
+                            <img src="{{ cam_url }}" alt="Grad-CAM Heatmap" class="cam-img">
+                            <p class="caption">Heatmap highlights areas the AI focused on for prediction.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+
+            {% if disease_results %}
+            <hr>
+            <section class="prediction-section">
+                <h2>AI Diagnosis & Risk Assessment</h2>
+                
+                <div class="alert-box {% if referral_status %} alert-danger {% endif %}">
+                    {% if referral_status %}
+                        <p>🚨 **Referral Status:** {{ referral_status }}</p>
+                        <p>Uncertainty Score (Entropy): **{{ uncertainty }}** (Threshold: {{ REFERRAL_THRESHOLD }})</p>
+                    {% else %}
+                        <p>✅ **Referral Status:** Low Uncertainty - Initial AI screening complete.</p>
+                        <p>Uncertainty Score (Entropy): **{{ uncertainty }}**</p>
+                    {% endif %}
+                </div>
+
+                <h3>Individual Disease Results</h3>
+                <table class="disease-table">
+                    <thead>
+                        <tr>
+                            <th>Disease</th>
+                            <th>Status</th>
+                            <th>Confidence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for disease, result in disease_results.items() %}
+                        <tr class="{% if result.status == 'Detected' %} detected-row {% endif %}">
+                            <td>{{ disease }}</td>
+                            <td class="status-{{ result.status | lower | replace(' ', '-') }}">{{ result.status }}</td>
+                            <td>{{ result.confidence }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <h3>Comorbidity Risk Profile</h3>
+                <p class="comorbidity-text">
+                    **{{ comorbidity_profile }}**
+                </p>
+
+            </section>
+            {% endif %}
+
+        </div>
+    </div>
+{% endblock %}
